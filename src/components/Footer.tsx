@@ -48,10 +48,14 @@ const Footer = ({ brandName, contact, links }: FooterProps) => {
             <p className="text-gray-400 mb-4">
               Subscribe for exclusive updates.
             </p>
+            <label htmlFor="newsletter-email" className="sr-only">
+              Email address
+            </label>
             <input
+              id="newsletter-email"
               type="email"
               placeholder="Enter your email"
-              className="w-full px-4 py-2 rounded bg-gray-800 text-white mb-2"
+              className="w-full px-4 py-2 rounded bg-gray-800 text-white placeholder:text-gray-400 mb-2 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
         </div>
