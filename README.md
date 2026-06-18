@@ -5,6 +5,10 @@
 Storefront Studio is what happens when a product landing page and a mini-CMS fall in love. The public site renders a hero, product carousel, feature grid, reviews and footer — but every word, price and image is driven by content you edit in the admin dashboard (or seed from sensible defaults, so it looks great before you touch a thing). Behind the counter there's analytics, order tracking, payments and custom-domain sitemap tooling.
 
 <p align="center">
+  <img src="assets/demo.gif" alt="Storefront Studio landing page — animated tour" width="880">
+</p>
+
+<p align="center">
   <img src="docs/media/home_desktop.png" alt="Storefront Studio landing page on desktop" width="880">
 </p>
 
