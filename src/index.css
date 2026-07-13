@@ -16,6 +16,18 @@
     --primary: 222.2 47.4% 11.2%;
     --primary-foreground: 210 40% 98%;
 
+    /* Brand palette consumed by Tailwind's primary/secondary/accent tokens
+       (mapped as var(--*-color)). ColorSchemeProvider overrides these per
+       dynamic page, but they MUST have sane defaults so the landing page,
+       admin and every other route render with real brand colors instead of
+       transparent/invisible buttons. */
+    --primary-color: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary-color: #f8fafc;
+    --secondary-foreground: #1a1f2c;
+    --accent-color: #dbeafe;
+    --accent-foreground: #1a1f2c;
+
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
