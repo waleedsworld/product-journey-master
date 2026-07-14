@@ -81,14 +81,14 @@ const Hero = ({ title, description, image, price }: HeroProps) => {
   };
 
   return (
-    <section className="relative py-24 overflow-hidden bg-gradient-to-b from-secondary to-background">
+    <section className="relative py-16 sm:py-20 lg:py-24 overflow-hidden bg-gradient-to-b from-secondary to-background">
       <div className="container px-4 mx-auto">
-        <div className="flex flex-col lg:flex-row items-center gap-16">
+        <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
           <div className="flex-1 text-center lg:text-left">
-            <h1 className="text-5xl lg:text-6xl font-bold mb-8 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/70">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 lg:mb-8 leading-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/70">
               {title}
             </h1>
-            <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto lg:mx-0">
+            <p className="text-lg sm:text-xl text-gray-600 mb-8 lg:mb-10 max-w-2xl mx-auto lg:mx-0">
               {description}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">

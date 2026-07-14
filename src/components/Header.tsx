@@ -62,12 +62,9 @@ const Header = ({ brandName = "Supreme Crash Cams" }: HeaderProps) => {
         console.log('Fetched page content:', data?.content);
         return data;
       } catch (error: any) {
-        console.error('Error fetching page content:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load page content",
-          variant: "destructive",
-        });
+        // Fail quietly to the built-in default content instead of alarming
+        // visitors with a destructive toast on the public storefront.
+        console.error('Error fetching page content, falling back to defaults:', error);
         return null;
       }
     },
@@ -86,10 +83,20 @@ const Header = ({ brandName = "Supreme Crash Cams" }: HeaderProps) => {
   console.log('Display brand name:', displayBrandName);
 
   useEffect(() => {
-    // Show login dialog immediately for non-authenticated users on the main page
-    if (!session && location.pathname === '/') {
+    // Gently invite non-authenticated visitors to claim their discount — but only
+    // once per browser, and after they've had a moment to see the page first.
+    // (The old behaviour slammed the dialog open on every load, which was hostile
+    // on mobile.) The "seen" flag keeps returning visitors nag-free.
+    if (session || location.pathname !== '/') return;
+    if (typeof window === 'undefined') return;
+    if (localStorage.getItem('sf_promo_seen') === '1') return;
+
+    const timer = setTimeout(() => {
       document.querySelector<HTMLButtonElement>('[data-trigger="login-dialog"]')?.click();
-    }
+      localStorage.setItem('sf_promo_seen', '1');
+    }, 9000);
+
+    return () => clearTimeout(timer);
   }, [session, location.pathname]);
 
   // Show validation errors in toast if any
@@ -109,12 +116,12 @@ const Header = ({ brandName = "Supreme Crash Cams" }: HeaderProps) => {
     <header className="fixed top-0 left-0 right-0 bg-white/80 backdrop-blur-md z-50 border-b">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          <div className="text-xl font-bold text-primary relative">
+          <div className="text-lg sm:text-xl font-bold text-primary truncate max-w-[55vw] sm:max-w-none">
             {!hideLogoRoutes.includes(path) && (
-              <>
+              <span className="inline-flex items-start gap-0.5">
                 {displayBrandName}
-                <span className="absolute -top-1 -right-12 text-xs text-primary/60">™</span>
-              </>
+                <span className="text-[0.6em] text-primary/60 mt-0.5">™</span>
+              </span>
             )}
           </div>
           
