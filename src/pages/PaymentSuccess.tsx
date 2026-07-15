@@ -25,9 +25,9 @@ const PaymentSuccess = () => {
     <div className="min-h-screen bg-background flex items-center justify-center">
       <div className="max-w-md w-full mx-auto p-6">
         <div className="text-center space-y-4">
-          <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
+          <CheckCircle className="w-16 h-16 text-green-600 dark:text-green-400 mx-auto" aria-hidden="true" />
           <h1 className="text-2xl font-bold">Payment Successful!</h1>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             Thank you for your purchase. Your order ID is: {orderId}
           </p>
           <div className="space-y-2">
