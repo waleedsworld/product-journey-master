@@ -1,17 +1,30 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CheckCircle, Truck, Package, Clock, Search } from "lucide-react";
+import { CheckCircle, Truck, Package, Clock, Search, Copy, Check, CalendarClock } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+
+// Ordered pipeline of shipping states. The index of an order's current
+// shipping_status inside this list drives the timeline, the overall progress
+// bar and the estimated-delivery calculation below.
+const SHIPPING_STAGES = ["processing", "shipped", "out_for_delivery", "delivered"] as const;
+
+// Lead time (in days, from order creation) used to project an estimated
+// delivery date. This is an intentionally simple client-side estimate so the
+// storefront can surface a delivery expectation without extra backend fields.
+const ESTIMATED_LEAD_DAYS = 5;
 
 const OrderTracking = () => {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const [searchOrderId, setSearchOrderId] = useState("");
+  const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
   const { data: order, isLoading, error } = useQuery({
@@ -20,7 +33,7 @@ const OrderTracking = () => {
       if (!orderId) {
         throw new Error('Order ID is required');
       }
-      
+
       const { data, error } = await supabase
         .from('orders')
         .select('*')
@@ -49,6 +62,55 @@ const OrderTracking = () => {
     }
   };
 
+  // Copy the order reference to the clipboard so customers can quickly share it
+  // with support. Falls back gracefully if the Clipboard API is unavailable.
+  const handleCopyOrderId = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      toast({ title: "Order ID copied", description: value });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Couldn't copy",
+        description: "Your browser blocked clipboard access.",
+      });
+    }
+  };
+
+  // Format an order amount using the order's own currency code, falling back to
+  // a plain number if the currency is not recognised by Intl.
+  const formatAmount = (amount: number, currencyCode: string) => {
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency: (currencyCode || "USD").toUpperCase(),
+      }).format(amount);
+    } catch {
+      return `${amount} ${currencyCode?.toUpperCase() ?? ""}`.trim();
+    }
+  };
+
+  // Project an estimated delivery date from the order creation date. Once an
+  // order is delivered we surface that as a completed milestone instead.
+  const getEstimatedDelivery = (createdAt: string, shippingStatus: string) => {
+    const base = new Date(createdAt);
+    if (Number.isNaN(base.getTime())) return null;
+    const estimate = new Date(base);
+    estimate.setDate(estimate.getDate() + ESTIMATED_LEAD_DAYS);
+    const delivered = shippingStatus === "delivered";
+    return {
+      delivered,
+      label: delivered ? "Delivered" : "Estimated delivery",
+      date: estimate.toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      }),
+    };
+  };
+
   const renderContent = () => {
     if (isLoading) {
       return <div className="flex items-center justify-center">Loading order details...</div>;
@@ -64,6 +126,16 @@ const OrderTracking = () => {
       );
     }
 
+    // Translate the current shipping status into an overall completion
+    // percentage for the summary progress bar. "Order Placed" always counts as
+    // the first completed stage, so we measure progress across all stages + 1.
+    const stageIndex = SHIPPING_STAGES.indexOf(order.shipping_status as typeof SHIPPING_STAGES[number]);
+    const completedStages = stageIndex >= 0 ? stageIndex + 1 : 1;
+    const totalStages = SHIPPING_STAGES.length + 1; // +1 for "Order Placed"
+    const progressPercent = Math.min(100, Math.round((completedStages / totalStages) * 100));
+
+    const estimated = getEstimatedDelivery(order.created_at, order.shipping_status);
+
     const steps = [
       {
         title: 'Order Placed',
@@ -75,7 +147,7 @@ const OrderTracking = () => {
         title: 'Processing',
         description: 'Your order is being processed',
         icon: Package,
-        status: order?.shipping_status === 'processing' ? 'current' : 
+        status: order?.shipping_status === 'processing' ? 'current' :
                order?.shipping_status === 'shipped' || order?.shipping_status === 'out_for_delivery' || order?.shipping_status === 'delivered' ? 'completed' : 'upcoming',
       },
       {
@@ -96,6 +168,62 @@ const OrderTracking = () => {
 
     return (
       <div className="space-y-8">
+        {/* Order summary card: surfaces the key order facts alongside a
+            copy-to-clipboard reference and an overall progress indicator. */}
+        <div className="rounded-lg border bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-500">Order</span>
+                <span className="font-mono text-sm font-semibold">{order.order_id}</span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyOrderId(order.order_id)}
+                  className="text-gray-400 transition-colors hover:text-primary"
+                  aria-label="Copy order ID"
+                >
+                  {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+              {order.customer_name && (
+                <p className="mt-1 text-sm text-gray-600">Placed by {order.customer_name}</p>
+              )}
+              <p className="mt-1 text-xs text-gray-400">
+                Ordered on{' '}
+                {new Date(order.created_at).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-lg font-bold text-primary">
+                {formatAmount(order.amount, order.currency_code)}
+              </p>
+              <Badge variant={order.payment_status === 'paid' ? 'default' : 'secondary'} className="mt-1 capitalize">
+                {order.payment_status}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <div className="mb-1 flex items-center justify-between text-xs text-gray-500">
+              <span>Order progress</span>
+              <span>{progressPercent}%</span>
+            </div>
+            <Progress value={progressPercent} className="h-2" />
+          </div>
+
+          {estimated && (
+            <div className="mt-4 flex items-center gap-2 rounded-md bg-accent/60 px-3 py-2 text-sm">
+              <CalendarClock className="h-4 w-4 text-primary" />
+              <span className="text-gray-600">{estimated.label}:</span>
+              <span className="font-semibold text-primary">{estimated.date}</span>
+            </div>
+          )}
+        </div>
+
         {steps.map((step, index) => {
           const Icon = step.icon;
           return (
