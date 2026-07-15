@@ -2,11 +2,41 @@
 
 > A headless, Supabase-powered storefront builder — spin up a polished product landing page, wire in dynamic CMS pages, take payments, and watch it all through a full commerce admin. One codebase, zero page-builders-that-cost-$99-a-month.
 
+<p align="center">
+  <img alt="React 18" src="https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white">
+  <img alt="Vite 5" src="https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres_·_Auth_·_Edge-3ECF8E?logo=supabase&logoColor=white">
+  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-22c55e">
+</p>
+
 Storefront Studio is what happens when a product landing page and a mini-CMS fall in love. The public site renders a hero, product carousel, feature grid, reviews and footer — but every word, price and image is driven by content you edit in the admin dashboard (or seed from sensible defaults, so it looks great before you touch a thing). Behind the counter there's analytics, order tracking, payments and custom-domain sitemap tooling.
 
 <p align="center">
   <img src="docs/media/home_desktop.png" alt="Storefront Studio landing page on desktop" width="880">
 </p>
+
+<p align="center">
+  <em>▶️ Watch the 30-second walkthrough</em><br>
+  <img src="assets/demo.gif" alt="Storefront Studio walkthrough — editing content in the admin and seeing it render live on the storefront" width="820">
+</p>
+
+> 🎬 The animated walkthrough lives at `assets/demo.gif`. A placeholder ships with the repo — drop in your own recording (storefront → admin edit → live update) to make this section sing. See [`assets/README.md`](assets/README.md) for the recommended capture recipe.
+
+---
+
+## 📖 Table of contents
+
+- [Why it's cool](#-why-its-cool)
+- [Built with](#-built-with)
+- [Architecture](#-architecture)
+- [Get it running](#-get-it-running-beginner-friendly-promise)
+- [Project layout](#️-project-layout)
+- [The routes worth knowing](#-the-routes-worth-knowing)
+- [Live demo](#-live-demo)
+- [Contributing](#-contributing)
+- [License](#-license)
 
 ---
 
@@ -40,6 +70,45 @@ Storefront Studio is what happens when a product landing page and a mini-CMS fal
 | Routing | [React Router 6](https://reactrouter.com) |
 | Payments | [Ziina](https://ziina.com) payment intents |
 | Charts | [Recharts](https://recharts.org) |
+
+---
+
+## 🏗️ Architecture
+
+Everything the browser needs is a static Vite bundle; everything dynamic lives in Supabase. Content is fetched with TanStack Query, cached, and rendered through a single `DynamicPage` component — so adding a new marketing page is a database row, not a deploy.
+
+```mermaid
+flowchart TD
+    subgraph Browser["🖥️  Browser (Vite + React 18 SPA)"]
+        Store["Storefront<br/>Hero · Products · Reviews"]
+        Admin["Admin dashboard<br/>Pages · Orders · Analytics"]
+        Track["Tracking hooks<br/>swipes · clicks · sign-ins"]
+    end
+
+    subgraph Supabase["☁️  Supabase"]
+        Auth["Auth<br/>(email + RLS)"]
+        DB[("Postgres<br/>pages · orders · events")]
+        Edge["Edge Functions<br/>sitemap generation"]
+    end
+
+    Ziina["💳 Ziina<br/>payment intents"]
+
+    Store -->|TanStack Query| DB
+    Admin -->|CRUD content| DB
+    Admin --> Auth
+    Track -->|events| DB
+    Store -->|checkout| Ziina
+    Ziina -->|order status| DB
+    Edge -->|/sitemap.xml| DB
+```
+
+**How a request flows**
+
+1. A visitor hits `/` (or any dynamic slug). React Router resolves it and `DynamicPage` asks TanStack Query for that page's content.
+2. TanStack Query pulls the row from Supabase Postgres (falling back to bundled demo content if no project is configured), caches it, and renders the sections.
+3. Interaction hooks quietly log swipes, button clicks and sign-ins back into Supabase, feeding the admin's Recharts dashboards.
+4. Checkout creates a Ziina payment intent; the resulting order is written to Postgres and surfaced on the success / failed / order-tracking pages.
+5. Supabase Edge Functions generate `sitemap.xml` (and an Apache-path variant) straight from the `pages` table so every dynamic route stays discoverable.
 
 ---
 
@@ -153,4 +222,4 @@ Found a rough edge or have a slick idea? Open an issue or a PR. Keep components 
 
 ## 📄 License
 
-Released under the MIT License — use it, remix it, ship your own store with it.
+Released under the [MIT License](LICENSE) — use it, remix it, ship your own store with it.
