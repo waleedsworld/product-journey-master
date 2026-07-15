@@ -22,7 +22,7 @@ Storefront Studio is what happens when a product landing page and a mini-CMS fal
   <img src="assets/demo.gif" alt="Storefront Studio walkthrough — editing content in the admin and seeing it render live on the storefront" width="820">
 </p>
 
-> 🎬 The animated walkthrough lives at `assets/demo.gif`. A placeholder ships with the repo — drop in your own recording (storefront → admin edit → live update) to make this section sing. See [`assets/README.md`](assets/README.md) for the recommended capture recipe.
+> 🎬 The animated walkthrough lives at `assets/demo.gif`. Swap in your own recording (storefront → admin edit → live update) whenever you like — see [`assets/README.md`](assets/README.md) for the recommended capture recipe.
 
 ---
 
