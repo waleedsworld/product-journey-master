@@ -1,30 +1,64 @@
+import { lazy, Suspense } from "react";
+import type { ReactNode } from "react";
 import { createBrowserRouter } from "react-router-dom";
-import Index from "@/pages/Index";
-import Login from "@/pages/Login";
-import DynamicPage from "@/pages/DynamicPage";
-import ApiManager from "@/pages/ApiManager";
-import PaymentSuccess from "@/pages/PaymentSuccess";
-import PaymentFailed from "@/pages/PaymentFailed";
-import OrderTracking from "@/pages/OrderTracking";
-import Sitemap from "@/pages/Sitemap";
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Dashboard } from "@/components/admin/Dashboard";
-import { Categories } from "@/components/admin/Categories";
-import { SingleCategory } from "@/components/admin/SingleCategory";
-import { Pages } from "@/components/admin/Pages";
-import { Users } from "@/components/admin/Users";
-import { ApiStatus } from "@/components/admin/ApiStatus";
-import { Payments } from "@/components/admin/Payments";
-import { Domains } from "@/components/admin/Domains";
-import Header from "@/components/Header";
 import { Outlet } from "react-router-dom";
+import Header from "@/components/Header";
+import LoadingScreen from "@/components/LoadingScreen";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+
+// Route components are code-split so the initial landing page only loads the
+// JavaScript it needs. Secondary flows (payments, order tracking) and the
+// entire authenticated admin area are fetched on demand.
+const Index = lazy(() => import("@/pages/Index"));
+const Login = lazy(() => import("@/pages/Login"));
+const DynamicPage = lazy(() => import("@/pages/DynamicPage"));
+const ApiManager = lazy(() => import("@/pages/ApiManager"));
+const PaymentSuccess = lazy(() => import("@/pages/PaymentSuccess"));
+const PaymentFailed = lazy(() => import("@/pages/PaymentFailed"));
+const OrderTracking = lazy(() => import("@/pages/OrderTracking"));
+const Sitemap = lazy(() => import("@/pages/Sitemap"));
+
+const AdminLayout = lazy(() =>
+  import("@/components/admin/AdminLayout").then((m) => ({ default: m.AdminLayout }))
+);
+const Dashboard = lazy(() =>
+  import("@/components/admin/Dashboard").then((m) => ({ default: m.Dashboard }))
+);
+const Categories = lazy(() =>
+  import("@/components/admin/Categories").then((m) => ({ default: m.Categories }))
+);
+const SingleCategory = lazy(() =>
+  import("@/components/admin/SingleCategory").then((m) => ({ default: m.SingleCategory }))
+);
+const Pages = lazy(() =>
+  import("@/components/admin/Pages").then((m) => ({ default: m.Pages }))
+);
+const Users = lazy(() =>
+  import("@/components/admin/Users").then((m) => ({ default: m.Users }))
+);
+const ApiStatus = lazy(() =>
+  import("@/components/admin/ApiStatus").then((m) => ({ default: m.ApiStatus }))
+);
+const Payments = lazy(() =>
+  import("@/components/admin/Payments").then((m) => ({ default: m.Payments }))
+);
+const Domains = lazy(() =>
+  import("@/components/admin/Domains").then((m) => ({ default: m.Domains }))
+);
+
+// Wrap a lazily-loaded element in its own Suspense boundary. Used for admin
+// sub-routes so the surrounding sidebar stays mounted while content loads.
+const withSuspense = (node: ReactNode): ReactNode => (
+  <Suspense fallback={<LoadingScreen />}>{node}</Suspense>
+);
 
 const MainLayout = () => {
   return (
     <>
       <Header />
-      <Outlet />
+      <Suspense fallback={<LoadingScreen />}>
+        <Outlet />
+      </Suspense>
     </>
   );
 };
@@ -91,45 +125,45 @@ export const router = createBrowserRouter([
     path: "/admin",
     element: (
       <ProtectedRoute>
-        <AdminLayout />
+        {withSuspense(<AdminLayout />)}
       </ProtectedRoute>
     ),
     children: [
       {
         path: "",
-        element: <Dashboard />,
+        element: withSuspense(<Dashboard />),
       },
       {
         path: "categories",
-        element: <Categories />,
+        element: withSuspense(<Categories />),
       },
       {
         path: "categories/:slug",
-        element: <SingleCategory />,
+        element: withSuspense(<SingleCategory />),
       },
       {
         path: "pages",
-        element: <Pages />,
+        element: withSuspense(<Pages />),
       },
       {
         path: "users",
-        element: <Users />,
+        element: withSuspense(<Users />),
       },
       {
         path: "payments",
-        element: <Payments />,
+        element: withSuspense(<Payments />),
       },
       {
         path: "api-status",
-        element: <ApiStatus />,
+        element: withSuspense(<ApiStatus />),
       },
       {
         path: "api-manager",
-        element: <ApiManager />,
+        element: withSuspense(<ApiManager />),
       },
       {
         path: "domains",
-        element: <Domains />,
+        element: withSuspense(<Domains />),
       },
     ],
   },

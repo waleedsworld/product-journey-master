@@ -14,4 +14,24 @@ export default defineConfig(() => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    target: "es2020",
+    cssCodeSplit: true,
+    // Bump the warning threshold now that vendor code is split into
+    // cacheable chunks below.
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        // Split large, rarely-changing dependencies into their own chunks so
+        // the browser can cache them across deploys and the initial route
+        // ships less JavaScript.
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          "supabase-vendor": ["@supabase/supabase-js"],
+          "charts-vendor": ["recharts"],
+          "query-vendor": ["@tanstack/react-query"],
+        },
+      },
+    },
+  },
 }));
